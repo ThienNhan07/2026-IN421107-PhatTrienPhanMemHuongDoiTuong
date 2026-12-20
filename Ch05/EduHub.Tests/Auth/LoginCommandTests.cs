@@ -29,13 +29,15 @@ public class LoginCommandTests
         await Task.CompletedTask;
         throw new NotImplementedException();
     }
-
+    // Hasher thật (Argon2id) phải từ chối mật khẩu sai.
     [Fact]
     public void Verify_WrongPassword_ReturnsFalse()
     {
-        // TODO 6.3 (test MỚI, tự viết): dùng Argon2PasswordHasher thật:
-        //   - Verify đúng mật khẩu => true; sai mật khẩu => false
-        //   - Hash cùng một mật khẩu hai lần => hai chuỗi khác nhau (salt ngẫu nhiên)
-        throw new NotImplementedException();
+        var hasher = new Argon2PasswordHasher();
+        var hash = hasher.Hash("password123");
+ 
+        Assert.True(hasher.Verify("password123", hash));
+        Assert.False(hasher.Verify("wrong", hash));
+        Assert.NotEqual(hash, hasher.Hash("password123"));   // salt ngẫu nhiên -> hash khác nhau
     }
 }
