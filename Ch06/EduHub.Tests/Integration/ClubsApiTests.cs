@@ -1,3 +1,4 @@
+using EduHub.API.Controllers; 
 using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
@@ -47,19 +48,75 @@ public class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
 
 public class ClubsApiTests(ApiFactory factory) : IClassFixture<ApiFactory>
 {
-    // factory.ClientWith(null)                  -> client chưa đăng nhập
-    // factory.ClientWith(factory.AdminToken)    -> client đã đăng nhập Admin (token lấy sẵn từ tài khoản mẫu)
-    // factory.ClientWith(factory.MemberToken)   -> client đã đăng nhập Member
-
-    // TODO: GetClubs_WithToken_Returns200          -> GET /api/clubs (Member)   => 200 OK
-    [Fact(Skip = "TODO: viết test")]
-    public Task GetClubs_WithToken_Returns200() => Task.CompletedTask;
-
-    // TODO: PostClub_AsAdminWithValidBody_Returns201AndClub -> POST /api/clubs (Admin) => 201 Created + club mới
-    [Fact(Skip = "TODO: viết test")]
-    public Task PostClub_AsAdminWithValidBody_Returns201AndClub() => Task.CompletedTask;
-
-    // TODO: GetClubById_WhenNotExists_Returns404   -> GET /api/clubs/{id} với Guid ngẫu nhiên => 404
-    [Fact(Skip = "TODO: viết test")]
-    public Task GetClubById_WhenNotExists_Returns404() => Task.CompletedTask;
+    private readonly HttpClient _anon = factory.ClientWith(null);                    // chưa đăng nhập
+    private readonly HttpClient _admin = factory.ClientWith(factory.AdminToken);     // đã đăng nhập Admin
+    private readonly HttpClient _member = factory.ClientWith(factory.MemberToken);   // đã đăng nhập Member
+ 
+    [Fact]
+    public async Task GetClubs_WithToken_Returns200()
+    {
+        var res = await _member.GetAsync("/api/clubs");
+ 
+        res.StatusCode.Should().Be(HttpStatusCode.OK);
+    }
+ 
+    [Fact]
+    public async Task PostClub_AsAdminWithValidBody_Returns201AndClub()
+    {
+        // Arrange — nội dung gửi lên (request body)
+        var request = new CreateClubRequest("CLB Test", "mô tả");
+ 
+        // Act — gửi POST /api/clubs bằng tài khoản Admin
+        var res = await _admin.PostAsJsonAsync("/api/clubs", request);
+ 
+        // Assert — 201 Created, có địa chỉ CLB mới (Location), tên CLB nằm trong kết quả
+        res.StatusCode.Should().Be(HttpStatusCode.Created);
+        res.Headers.Location.Should().NotBeNull();
+        (await res.Content.ReadAsStringAsync()).Should().Contain("CLB Test");
+    }
+ 
+    [Fact]
+    public async Task GetClubById_WhenNotExists_Returns404()
+    {
+        var id = Guid.NewGuid();   // id ngẫu nhiên, chắc chắn không có
+ 
+        var res = await _admin.GetAsync($"/api/clubs/{id}");
+ 
+        res.StatusCode.Should().Be(HttpStatusCode.NotFound);
+    }
+ 
+    // ---- Các test thêm: phân quyền, đường lỗi, healthz ----
+ 
+    [Fact]
+    public async Task GetClubs_WithoutToken_Returns401()
+    {
+        var res = await _anon.GetAsync("/api/clubs");
+ 
+        res.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+    }
+ 
+    [Fact]
+    public async Task PostClub_AsMember_Returns403()
+    {
+        var res = await _member.PostAsJsonAsync("/api/clubs", new CreateClubRequest("CLB Lậu", null));
+ 
+        res.StatusCode.Should().Be(HttpStatusCode.Forbidden);
+    }
+ 
+    [Fact]
+    public async Task PostClub_WithEmptyName_Returns400()
+    {
+        var res = await _admin.PostAsJsonAsync("/api/clubs", new CreateClubRequest("", null));
+ 
+        res.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+    }
+ 
+    [Fact]
+    public async Task Healthz_WithoutToken_Returns200()
+    {
+        var res = await _anon.GetAsync("/healthz");   // Docker Compose dùng endpoint này
+ 
+        res.StatusCode.Should().Be(HttpStatusCode.OK);
+    }
 }
+
