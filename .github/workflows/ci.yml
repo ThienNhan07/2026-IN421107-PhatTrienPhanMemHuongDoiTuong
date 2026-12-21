@@ -3,12 +3,17 @@ name: CI
 on:
   push:
     branches: [ main ]
+    paths: [ 'Ch06/**', '.github/workflows/ci.yml' ]
   pull_request:
     branches: [ main ]
+    paths: [ 'Ch06/**', '.github/workflows/ci.yml' ]
 
 jobs:
   build-test:
     runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: Ch06
     steps:
       - uses: actions/checkout@v4
 
@@ -25,9 +30,9 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: coverage-report
-          path: '**/coverage.cobertura.xml'
+          path: 'Ch06/**/coverage.cobertura.xml'
 
-  # TODO (Nhiệm vụ 5): thêm job push-image
+  # TODO (Nhiệm vụ 5): thêm job push-image (làm ở Commit 7)
   #   - needs: build-test (chỉ chạy khi test đạt)
   #   - if: chỉ chạy khi push lên nhánh main
   #   - permissions: packages: write
