@@ -32,9 +32,29 @@ jobs:
           name: coverage-report
           path: 'Ch06/**/coverage.cobertura.xml'
 
-  # TODO (Nhiệm vụ 5): thêm job push-image (làm ở Commit 7)
-  #   - needs: build-test (chỉ chạy khi test đạt)
-  #   - if: chỉ chạy khi push lên nhánh main
-  #   - permissions: packages: write
-  #   - các bước: docker/login-action (ghcr.io, dùng secrets.GITHUB_TOKEN)
-  #               rồi docker/build-push-action (file EduHub.API/Dockerfile, push: true)
+  # Job 2: đóng gói và đẩy image lên GitHub Container Registry
+  # (chỉ chạy khi build-test đạt, và chỉ khi push vào nhánh main)
+  push-image:
+    needs: build-test
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - uses: docker/build-push-action@v6
+        with:
+          context: ./Ch06
+          file: ./Ch06/EduHub.API/Dockerfile
+          push: true
+          tags: |
+            ghcr.io/${{ github.repository_owner }}/eduhub-api:latest
+            ghcr.io/${{ github.repository_owner }}/eduhub-api:${{ github.sha }}
