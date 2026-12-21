@@ -51,3 +51,19 @@ curl http://localhost:8080/healthz
 ## Nộp bài
 
 Làm trên nhánh riêng, commit theo Conventional Commits, mở Pull Request về `main` với mô tả what, why, how to test.
+
+# EduHub – Chương 6 (Testing và DevOps)
+
+![CI](https://github.com/ThienNhan07/2026-IN421107-PhatTrienPhanMemHuongDoiTuong/actions/workflows/ci.yml/badge.svg)
+
+## Chạy test và đo coverage
+cd Ch06
+dotnet test EduHub.sln --collect:"XPlat Code Coverage"
+
+## Chạy cả hệ thống bằng Docker Compose
+Copy-Item .env.example .env      (rồi điền mật khẩu và khóa bí mật vào .env)
+docker compose up -d --build
+Mở http://localhost:8080/swagger
+
+## Lấy image đã đóng gói
+docker pull ghcr.io/thiennhan07/eduhub-api:latest
