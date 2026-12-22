@@ -43,7 +43,9 @@ jobs:
       packages: write
     steps:
       - uses: actions/checkout@v4
-
+      # ghcr.io bắt buộc tên image viết chữ thường; tên GitHub của bạn (ThienNhan07) có chữ hoa
+      - id: owner
+        run: echo "name=${GITHUB_REPOSITORY_OWNER,,}" >> "$GITHUB_OUTPUT"
       - uses: docker/login-action@v3
         with:
           registry: ghcr.io
@@ -56,5 +58,5 @@ jobs:
           file: ./Ch06/EduHub.API/Dockerfile
           push: true
           tags: |
-            ghcr.io/${{ github.repository_owner }}/eduhub-api:latest
-            ghcr.io/${{ github.repository_owner }}/eduhub-api:${{ github.sha }}
+            ghcr.io/${{ steps.owner.outputs.name }}/eduhub-api:latest
+            ghcr.io/${{ steps.owner.outputs.name }}/eduhub-api:${{ github.sha }}
